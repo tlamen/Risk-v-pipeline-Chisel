@@ -24,7 +24,7 @@ class ControlSignals extends Bundle {
   val amoRl = Bool()
   val csrWrite = Bool()
   val csrRead = Bool()
-  val csrOp = UInt(3.W) 
+  val csrOp = UInt(3.W)
 }
 
 class ControllerP3 extends Module {
@@ -33,7 +33,7 @@ class ControllerP3 extends Module {
     val funct3 = Input(UInt(3.W))
     val funct7 = Input(UInt(7.W))
     val csrAddress = Input(UInt(12.W))
-    val rs1        = Input(UInt(5.W))
+    val rs1 = Input(UInt(5.W))
 
     val signals = Output(new ControlSignals)
   })
@@ -64,8 +64,8 @@ class ControllerP3 extends Module {
   io.signals.csrOp := 0.U
 
   val amoFunct5 = io.funct7(6, 2)
-  val amoAq = io.funct7(1)  // bit 1 = acquire
-  val amoRl = io.funct7(0)  // bit 0 = release
+  val amoAq = io.funct7(1) // bit 1 = acquire
+  val amoRl = io.funct7(0) // bit 0 = release
 
   switch(io.opcode) {
     is(Opcode.OP) {
@@ -76,12 +76,12 @@ class ControllerP3 extends Module {
         // --- EXTENSÃO M: MULTIPLICAÇÃO ---
         // funct7 = 0000001, funct3 define a operação
         switch(io.funct3) {
-          is("b000".U) { io.signals.aluOp := ALUOp.MUL }      // MUL
-          is("b001".U) { io.signals.aluOp := ALUOp.MULH }     // MULH
-          is("b010".U) { io.signals.aluOp := ALUOp.MULHSU }   // MULHSU
-          is("b011".U) { io.signals.aluOp := ALUOp.MULHU }    // MULHU
+          is("b000".U) { io.signals.aluOp := ALUOp.MUL } // MUL
+          is("b001".U) { io.signals.aluOp := ALUOp.MULH } // MULH
+          is("b010".U) { io.signals.aluOp := ALUOp.MULHSU } // MULHSU
+          is("b011".U) { io.signals.aluOp := ALUOp.MULHU } // MULHU
         }
-      } .otherwise {
+      }.otherwise {
         switch(io.funct3) {
           is("b000".U) {
             when(io.funct7 === "b0000000".U) { io.signals.aluOp := ALUOp.ADD }
@@ -268,12 +268,12 @@ class ControllerP3 extends Module {
       // ----------------------------------------------------------
       // Decodificação bruta (não depende de illegal)
       // ----------------------------------------------------------
-      val isLR_raw  = WireDefault(false.B)
-      val isSC_raw  = WireDefault(false.B)
+      val isLR_raw = WireDefault(false.B)
+      val isSC_raw = WireDefault(false.B)
       val isAMO_raw = WireDefault(false.B)
 
       switch(amoFunct5) {
-        is("b00010".U) {  // LR.W
+        is("b00010".U) { // LR.W
           isLR_raw := true.B
           io.signals.regWrite := true.B
           io.signals.writebackSel := WritebackSel.MEM
@@ -285,7 +285,7 @@ class ControllerP3 extends Module {
           io.signals.amoAq := amoAq
           io.signals.amoRl := amoRl
         }
-        is("b00011".U) {  // SC.W
+        is("b00011".U) { // SC.W
           isSC_raw := true.B
           io.signals.regWrite := true.B
           io.signals.writebackSel := WritebackSel.ALU
@@ -298,12 +298,12 @@ class ControllerP3 extends Module {
           io.signals.amoRl := amoRl
         }
         is("b00001".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.SWAP }
-        is("b00000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.ADD  }
-        is("b01100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.AND  }
-        is("b01000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.OR   }
-        is("b00100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.XOR  }
-        is("b10100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MAX  }
-        is("b10000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MIN  }
+        is("b00000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.ADD }
+        is("b01100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.AND }
+        is("b01000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.OR }
+        is("b00100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.XOR }
+        is("b10100".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MAX }
+        is("b10000".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MIN }
         is("b10110".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MAXU }
         is("b10010".U) { isAMO_raw := true.B; io.signals.amoOp := AMOOp.MINU }
       }
@@ -324,26 +324,26 @@ class ControllerP3 extends Module {
         io.signals.amoRl := amoRl
         switch(io.signals.amoOp) {
           is(AMOOp.SWAP) { io.signals.aluOp := ALUOp.ADD }
-          is(AMOOp.ADD)  { io.signals.aluOp := ALUOp.ADD }
-          is(AMOOp.AND)  { io.signals.aluOp := ALUOp.AND }
-          is(AMOOp.OR)   { io.signals.aluOp := ALUOp.OR  }
-          is(AMOOp.XOR)  { io.signals.aluOp := ALUOp.XOR }
-          is(AMOOp.MAX)  { io.signals.aluOp := ALUOp.SLT }
-          is(AMOOp.MIN)  { io.signals.aluOp := ALUOp.SLT }
+          is(AMOOp.ADD) { io.signals.aluOp := ALUOp.ADD }
+          is(AMOOp.AND) { io.signals.aluOp := ALUOp.AND }
+          is(AMOOp.OR) { io.signals.aluOp := ALUOp.OR }
+          is(AMOOp.XOR) { io.signals.aluOp := ALUOp.XOR }
+          is(AMOOp.MAX) { io.signals.aluOp := ALUOp.SLT }
+          is(AMOOp.MIN) { io.signals.aluOp := ALUOp.SLT }
           is(AMOOp.MAXU) { io.signals.aluOp := ALUOp.SLTU }
           is(AMOOp.MINU) { io.signals.aluOp := ALUOp.SLTU }
         }
       }
 
       // Só agora publica nas saídas (sem realimentar illegal)
-      io.signals.isLR  := isLR_raw
-      io.signals.isSC  := isSC_raw
+      io.signals.isLR := isLR_raw
+      io.signals.isSC := isSC_raw
       io.signals.isAMO := isAMO_raw
     }
 
     is(Opcode.SYSTEM) {
       illegal := false.B
-      
+
       when(io.funct3 === "b000".U) {
         // ============================================================
         // INSTRUÇÕES PRIVILEGIADAS (ECALL, EBREAK, MRET, SRET, WFI)
@@ -353,57 +353,73 @@ class ControllerP3 extends Module {
         io.signals.regWrite := false.B
         io.signals.csrWrite := false.B
         io.signals.csrRead := false.B
-        
-      } .elsewhen(io.funct3 === "b100".U) {
+
+      }.elsewhen(io.funct3 === "b100".U) {
         // WFI tratado como NOP
         illegal := false.B
         io.signals.regWrite := false.B
-      } .otherwise {
+      }.otherwise {
         // ============================================================
         // INSTRUÇÕES CSR (CSRRW, CSRRS, CSRRC, CSRRWI, CSRRSI, CSRRCI)
         // ============================================================
-        io.signals.regWrite := true.B        // Escreve o valor lido em rd
-        io.signals.csrWrite := true.B        // Escreve no CSR
-        io.signals.csrRead := true.B         // Lê do CSR
-        io.signals.writebackSel := WritebackSel.CSR  // Valor lido do CSR → rd
-        
+        io.signals.regWrite := true.B // Escreve o valor lido em rd
+        io.signals.csrWrite := true.B // Escreve no CSR
+        io.signals.csrRead := true.B // Lê do CSR
+        io.signals.writebackSel := WritebackSel.CSR // Valor lido do CSR → rd
+
         switch(io.funct3) {
-          is("b001".U) { io.signals.csrOp := 1.U }  // CSRRW
-          is("b010".U) { io.signals.csrOp := 2.U }  // CSRRS
-          is("b011".U) { io.signals.csrOp := 3.U }  // CSRRC
-          is("b101".U) { io.signals.csrOp := 5.U }  // CSRRWI
-          is("b110".U) { io.signals.csrOp := 6.U }  // CSRRSI
-          is("b111".U) { io.signals.csrOp := 7.U }  // CSRRCI
+          is("b001".U) { io.signals.csrOp := 1.U } // CSRRW
+          is("b010".U) { io.signals.csrOp := 2.U } // CSRRS
+          is("b011".U) { io.signals.csrOp := 3.U } // CSRRC
+          is("b101".U) { io.signals.csrOp := 5.U } // CSRRWI
+          is("b110".U) { io.signals.csrOp := 6.U } // CSRRSI
+          is("b111".U) { io.signals.csrOp := 7.U } // CSRRCI
         }
 
-        val csrAddrValido = MuxLookup(io.csrAddress, false.B)(Seq(
-          CSRAddress.mstatus  -> true.B, CSRAddress.misa    -> true.B,
-          CSRAddress.mie      -> true.B, CSRAddress.mtvec   -> true.B,
-          CSRAddress.mscratch -> true.B, CSRAddress.mepc    -> true.B,
-          CSRAddress.mcause   -> true.B, CSRAddress.mtval   -> true.B,
-          CSRAddress.mip      -> true.B, CSRAddress.medeleg -> true.B,
-          CSRAddress.mideleg  -> true.B,
-          CSRAddress.sstatus  -> true.B, CSRAddress.sie     -> true.B,
-          CSRAddress.stvec    -> true.B, CSRAddress.sscratch-> true.B,
-          CSRAddress.sepc     -> true.B, CSRAddress.scause  -> true.B,
-          CSRAddress.stval    -> true.B, CSRAddress.satp    -> true.B,
-          CSRAddress.mvendorid-> true.B, CSRAddress.marchid -> true.B,
-          CSRAddress.mimpid   -> true.B, CSRAddress.mhartid -> true.B
-        ))
+        val csrAddrValido = MuxLookup(io.csrAddress, false.B)(
+          Seq(
+            CSRAddress.mstatus -> true.B,
+            CSRAddress.misa -> true.B,
+            CSRAddress.mie -> true.B,
+            CSRAddress.mtvec -> true.B,
+            CSRAddress.mscratch -> true.B,
+            CSRAddress.mepc -> true.B,
+            CSRAddress.mcause -> true.B,
+            CSRAddress.mtval -> true.B,
+            CSRAddress.mip -> true.B,
+            CSRAddress.medeleg -> true.B,
+            CSRAddress.mideleg -> true.B,
+            CSRAddress.sstatus -> true.B,
+            CSRAddress.sie -> true.B,
+            CSRAddress.stvec -> true.B,
+            CSRAddress.sscratch -> true.B,
+            CSRAddress.sepc -> true.B,
+            CSRAddress.scause -> true.B,
+            CSRAddress.stval -> true.B,
+            CSRAddress.satp -> true.B,
+            CSRAddress.mvendorid -> true.B,
+            CSRAddress.marchid -> true.B,
+            CSRAddress.mimpid -> true.B,
+            CSRAddress.mhartid -> true.B
+          )
+        )
 
         val csrAddrReadOnly = io.csrAddress(11, 10) === "b11".U
-        val csrSrcZero      = io.rs1 === 0.U
-        val csrOpIsSetClear = io.signals.csrOp === 2.U || io.signals.csrOp === 3.U ||
-                              io.signals.csrOp === 6.U || io.signals.csrOp === 7.U
-        val csrWriteEfetiva = (io.signals.csrOp === 1.U || io.signals.csrOp === 5.U) ||
-                              (csrOpIsSetClear && !csrSrcZero)
+        val csrSrcZero = io.rs1 === 0.U
+        val csrOpIsSetClear =
+          io.signals.csrOp === 2.U || io.signals.csrOp === 3.U ||
+            io.signals.csrOp === 6.U || io.signals.csrOp === 7.U
+        val csrWriteEfetiva =
+          (io.signals.csrOp === 1.U || io.signals.csrOp === 5.U) ||
+            (csrOpIsSetClear && !csrSrcZero)
 
         when(!csrAddrValido) { illegal := true.B }
         when(csrAddrReadOnly && csrWriteEfetiva) { illegal := true.B }
 
-        val csrFunct3Valido = io.funct3 === "b001".U || io.funct3 === "b010".U ||
-                              io.funct3 === "b011".U || io.funct3 === "b101".U ||
-                              io.funct3 === "b110".U || io.funct3 === "b111".U
+        val csrFunct3Valido =
+          io.funct3 === "b001".U || io.funct3 === "b010".U ||
+            io.funct3 === "b011".U || io.funct3 === "b101".U ||
+            io.funct3 === "b110".U || io.funct3 === "b111".U
 
         when(!csrFunct3Valido) {
           illegal := true.B
@@ -413,14 +429,14 @@ class ControllerP3 extends Module {
   }
 
   when(illegal) {
-    io.signals.regWrite    := false.B
-    io.signals.memWrite    := false.B
-    io.signals.jump        := false.B
-    io.signals.branchType  := BranchType.NONE
-    io.signals.isLR        := false.B
-    io.signals.isSC        := false.B
-    io.signals.isAMO       := false.B
-    io.signals.csrWrite    := false.B
-    io.signals.csrRead     := false.B
+    io.signals.regWrite := false.B
+    io.signals.memWrite := false.B
+    io.signals.jump := false.B
+    io.signals.branchType := BranchType.NONE
+    io.signals.isLR := false.B
+    io.signals.isSC := false.B
+    io.signals.isAMO := false.B
+    io.signals.csrWrite := false.B
+    io.signals.csrRead := false.B
   }
 }

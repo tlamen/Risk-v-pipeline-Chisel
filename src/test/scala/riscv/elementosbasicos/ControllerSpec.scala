@@ -20,8 +20,8 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
     dut.io.opcode.poke(opcode)
     dut.io.funct3.poke(funct3)
     dut.io.funct7.poke(funct7)
-    dut.io.csrAddress.poke(csrAddress)   // NOVO: precisa ser pokado
-    dut.io.rs1.poke(rs1)                 // NOVO: precisa ser pokado
+    dut.io.csrAddress.poke(csrAddress) // NOVO: precisa ser pokado
+    dut.io.rs1.poke(rs1) // NOVO: precisa ser pokado
   }
 
   // ---------------- RV32I base ----------------
@@ -115,8 +115,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "decodificar CSRRW em mstatus como CSR write+read válido" in {
     test(new ControllerP3) { dut =>
       // csrOp=1 (CSRRW): sempre escreve
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b001".U,
-               csrAddress = RV32I.CSRAddress.mstatus, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b001".U,
+        csrAddress = RV32I.CSRAddress.mstatus,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
       dut.io.signals.csrWrite.expect(true.B)
       dut.io.signals.csrRead.expect(true.B)
@@ -127,8 +132,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
 
   it should "decodificar CSRRS em mepc como válido" in {
     test(new ControllerP3) { dut =>
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b010".U,
-               csrAddress = RV32I.CSRAddress.mepc, rs1 = 5.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b010".U,
+        csrAddress = RV32I.CSRAddress.mepc,
+        rs1 = 5.U
+      )
       dut.io.signals.illegal.expect(false.B)
       dut.io.signals.csrOp.expect(2.U)
       dut.io.signals.csrWrite.expect(true.B)
@@ -139,8 +149,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "marcar CSR inexistente como ilegal" in {
     test(new ControllerP3) { dut =>
       // 0x7FF não está na tabela
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b001".U,
-               csrAddress = "h7FF".U(12.W), rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b001".U,
+        csrAddress = "h7FF".U(12.W),
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(true.B)
     }
   }
@@ -148,8 +163,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "marcar escrita em CSR read-only como ilegal" in {
     test(new ControllerP3) { dut =>
       // mhartid (0xF14) é read-only e está em [11:10]=11
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b001".U,
-               csrAddress = RV32I.CSRAddress.mhartid, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b001".U,
+        csrAddress = RV32I.CSRAddress.mhartid,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(true.B)
     }
   }
@@ -157,8 +177,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "permitir leitura de CSR read-only com CSRRS e rs1=x0" in {
     test(new ControllerP3) { dut =>
       // csrrs rd, mhartid, x0  → leitura pura
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b010".U,
-               csrAddress = RV32I.CSRAddress.mhartid, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b010".U,
+        csrAddress = RV32I.CSRAddress.mhartid,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
       dut.io.signals.csrOp.expect(2.U)
     }
@@ -166,8 +191,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
 
   it should "marcar CSRRS com rs1≠0 em CSR read-only como ilegal" in {
     test(new ControllerP3) { dut =>
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b010".U,
-               csrAddress = RV32I.CSRAddress.mhartid, rs1 = 3.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b010".U,
+        csrAddress = RV32I.CSRAddress.mhartid,
+        rs1 = 3.U
+      )
       dut.io.signals.illegal.expect(true.B)
     }
   }
@@ -175,8 +205,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "marcar CSRRWI em CSR read-only como ilegal mesmo com zimm=0" in {
     test(new ControllerP3) { dut =>
       // CSRRWI sempre escreve, mesmo com zimm=0
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b101".U,
-               csrAddress = RV32I.CSRAddress.mhartid, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b101".U,
+        csrAddress = RV32I.CSRAddress.mhartid,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(true.B)
     }
   }
@@ -185,8 +220,13 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
     test(new ControllerP3) { dut =>
       // funct3=0b000 é privilegiada; 0b100 é WFI; CSR válidos: 001,010,011,101,110,111
       // Vamos usar funct3=0b001 com CSR inválido para forçar illegal
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b001".U,
-               csrAddress = 0.U, rs1 = 0.U)   // 0 não é CSR válido
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b001".U,
+        csrAddress = 0.U,
+        rs1 = 0.U
+      ) // 0 não é CSR válido
       dut.io.signals.illegal.expect(true.B)
     }
   }
@@ -194,33 +234,63 @@ class ControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "não marcar nenhuma instrução SYSTEM dos testes como ilegal" in {
     test(new ControllerP3) { dut =>
       // csrrw x0, mtvec, x5
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b001".U,
-              csrAddress = RV32I.CSRAddress.mtvec, rs1 = 5.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b001".U,
+        csrAddress = RV32I.CSRAddress.mtvec,
+        rs1 = 5.U
+      )
       dut.io.signals.illegal.expect(false.B)
 
       // csrrs x6, mepc, x0
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b010".U,
-              csrAddress = RV32I.CSRAddress.mepc, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b010".U,
+        csrAddress = RV32I.CSRAddress.mepc,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
 
       // csrrs x7, mcause, x0
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b010".U,
-              csrAddress = RV32I.CSRAddress.mcause, rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b010".U,
+        csrAddress = RV32I.CSRAddress.mcause,
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
 
       // ebreak
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b000".U,
-              csrAddress = "h001".U(12.W), rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b000".U,
+        csrAddress = "h001".U(12.W),
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
 
       // ecall
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b000".U,
-              csrAddress = "h000".U(12.W), rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b000".U,
+        csrAddress = "h000".U(12.W),
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
 
       // mret
-      pokeBase(dut, RV32I.Opcode.SYSTEM, "b000".U,
-              csrAddress = "h302".U(12.W), rs1 = 0.U)
+      pokeBase(
+        dut,
+        RV32I.Opcode.SYSTEM,
+        "b000".U,
+        csrAddress = "h302".U(12.W),
+        rs1 = 0.U
+      )
       dut.io.signals.illegal.expect(false.B)
     }
   }

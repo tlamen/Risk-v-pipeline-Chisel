@@ -82,7 +82,8 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.mtval_w.expect(0.U)
 
       // MPIE <- MIE (1), MIE <- 0, MPP <- 3 (M)
-      val mstatus_esperado = mstatusComMIE(false) | (BigInt(1) << 7) | (BigInt(3) << 11)
+      val mstatus_esperado =
+        mstatusComMIE(false) | (BigInt(1) << 7) | (BigInt(3) << 11)
       dut.io.mstatus_w.expect(mstatus_esperado.U(32.W))
 
       // S-mode intocado
@@ -102,7 +103,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.mstatus.poke(mstatusComMIE(true).U(32.W))
       dut.io.mtvec.poke(0x8000.U)
       dut.io.stvec.poke(0x9000.U)
-      dut.io.medeleg.poke(("hFFFFFFFF".U).asUInt)   // delega tudo
+      dut.io.medeleg.poke(("hFFFFFFFF".U).asUInt) // delega tudo
       dut.io.priv.poke(PrivilegeMode.M)
 
       dut.io.cause_valid.poke(true.B)
@@ -124,15 +125,15 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "delegar trap para S-Mode quando medeleg estiver configurado" in {
     test(new TrapController) { dut =>
       pokeEstadoNeutro(dut)
-      val medeleg = (BigInt(1) << 8).U(32.W)   // delega ECALL from U (causa 8)
+      val medeleg = (BigInt(1) << 8).U(32.W) // delega ECALL from U (causa 8)
       dut.io.medeleg.poke(medeleg)
       dut.io.stvec.poke(0x9000.U)
       dut.io.mtvec.poke(0x8000.U)
-      dut.io.sstatus.poke((BigInt(1) << 1).U(32.W))   // SIE = 1
+      dut.io.sstatus.poke((BigInt(1) << 1).U(32.W)) // SIE = 1
       dut.io.priv.poke(PrivilegeMode.U)
 
       dut.io.cause_valid.poke(true.B)
-      dut.io.cause_code.poke(TrapCause.EcallU)         // 8
+      dut.io.cause_code.poke(TrapCause.EcallU) // 8
       dut.io.cause_pc.poke(0x1000.U)
       dut.io.cause_tval.poke(0.U)
       dut.io.commit.poke(true.B)
@@ -151,7 +152,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.stval_w.expect(0.U)
 
       // SPP <- 0 (era U), SPIE <- SIE (1), SIE <- 0
-      val sstatus_esperado = (BigInt(1) << 5)   // SPIE = 1
+      val sstatus_esperado = (BigInt(1) << 5) // SPIE = 1
       dut.io.sstatus_w.expect(sstatus_esperado.U(32.W))
 
       // M-mode intocado
@@ -168,7 +169,8 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
     test(new TrapController) { dut =>
       pokeEstadoNeutro(dut)
       // Estado após trap: MPIE=1, MIE=0, MPP=M(3)
-      val mstatus_trap = mstatusComMIE(false) | (BigInt(1) << 7) | (BigInt(3) << 11)
+      val mstatus_trap =
+        mstatusComMIE(false) | (BigInt(1) << 7) | (BigInt(3) << 11)
       dut.io.mstatus.poke(mstatus_trap.U(32.W))
       dut.io.mepc.poke(0x2000.U)
       dut.io.priv.poke(PrivilegeMode.M)
@@ -184,7 +186,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.redirect_pc.expect(0x2000.U)
       dut.io.commit_suppress.expect(true.B)
       dut.io.csr_we.expect(true.B)
-      dut.io.new_priv.expect(PrivilegeMode.M)   // MPP = M
+      dut.io.new_priv.expect(PrivilegeMode.M) // MPP = M
 
       // MIE <- MPIE (1), MPIE <- 1, MPP <- U (0)
       val mstatus_esperado = mstatusComMIE(true) | (BigInt(1) << 7)
@@ -201,7 +203,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "restaurar sstatus.SIE de SPIE no SRET" in {
     test(new TrapController) { dut =>
       pokeEstadoNeutro(dut)
-      val sstatus_trap = (BigInt(1) << 5) | (BigInt(1) << 8)  // SPIE=1, SPP=1(S)
+      val sstatus_trap = (BigInt(1) << 5) | (BigInt(1) << 8) // SPIE=1, SPP=1(S)
       dut.io.sstatus.poke(sstatus_trap.U(32.W))
       dut.io.sepc.poke(0x3000.U)
       dut.io.priv.poke(PrivilegeMode.S)
@@ -217,7 +219,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.redirect_pc.expect(0x3000.U)
       dut.io.commit_suppress.expect(true.B)
       dut.io.csr_we.expect(true.B)
-      dut.io.new_priv.expect(PrivilegeMode.S)   // SPP=1 → S
+      dut.io.new_priv.expect(PrivilegeMode.S) // SPP=1 → S
 
       // SIE <- SPIE (1), SPIE <- 1, SPP <- 0
       val sstatus_esperado = (BigInt(1) << 1) | (BigInt(1) << 5)
@@ -236,7 +238,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.priv.poke(PrivilegeMode.M)
 
       dut.io.cause_valid.poke(true.B)
-      dut.io.cause_code.poke(TrapCause.MachineTimer)   // 7
+      dut.io.cause_code.poke(TrapCause.MachineTimer) // 7
       dut.io.cause_is_int.poke(true.B)
       dut.io.cause_pc.poke(0x1004.U)
       dut.io.commit.poke(true.B)
@@ -274,7 +276,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.commit_suppress.expect(false.B)
       dut.io.csr_we.expect(false.B)
       dut.io.new_priv.expect(PrivilegeMode.M)
-      dut.io.mstatus_w.expect(mstatusComMIE(true).U(32.W))  // inalterado
+      dut.io.mstatus_w.expect(mstatusComMIE(true).U(32.W)) // inalterado
     }
   }
 
@@ -295,7 +297,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.redirect_valid.expect(false.B)
       dut.io.commit_suppress.expect(false.B)
       dut.io.csr_we.expect(false.B)
-      dut.io.redirect_pc.expect(0x8000.U)    // default = mtvec
+      dut.io.redirect_pc.expect(0x8000.U) // default = mtvec
       dut.io.mstatus_w.expect(mstatusComMIE(true).U(32.W))
       dut.io.mepc_w.expect(0x1000.U)
     }
@@ -328,7 +330,7 @@ class TrapControllerSpec extends AnyFlatSpec with ChiselScalatestTester {
   it should "voltar para U-mode no SRET quando SPP=0" in {
     test(new TrapController) { dut =>
       pokeEstadoNeutro(dut)
-      dut.io.sstatus.poke((BigInt(1) << 5).U(32.W))   // SPIE=1, SPP=0
+      dut.io.sstatus.poke((BigInt(1) << 5).U(32.W)) // SPIE=1, SPP=0
       dut.io.sepc.poke(0x3000.U)
       dut.io.priv.poke(PrivilegeMode.S)
 

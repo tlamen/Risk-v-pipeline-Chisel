@@ -45,7 +45,7 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
 
   private def sw(rs2: Int, rs1: Int, imm: Int): Long = {
     val imm11_5 = (imm >> 5) & 0x7f
-    val imm4_0  = imm & 0x1f
+    val imm4_0 = imm & 0x1f
     (imm11_5.toLong << 25) |
       ((rs2 & 0x1f).toLong << 20) |
       ((rs1 & 0x1f).toLong << 15) |
@@ -73,10 +73,10 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   }
 
   // Instruções de sistema
-  private val ECALL  = 0x00000073L
+  private val ECALL = 0x00000073L
   private val EBREAK = 0x00100073L
-  private val MRET   = 0x30200073L
-  private val NOP    = 0x00000013L
+  private val MRET = 0x30200073L
+  private val NOP = 0x00000013L
 
   // ============================================================
   // ESTRUTURA DE CAPTURA DE WRITEBACK
@@ -95,11 +95,11 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   // ============================================================
   it should "ler e escrever CSRs corretamente, sem escrita em csrrs com rs1=x0" in {
     val program = Seq(
-      addi(1, 0, 0x100),     // 0x00
-      csrrw(2, 0x305, 1),    // 0x04
-      csrrs(3, 0x305, 0),    // 0x08
-      csrrs(4, 0x305, 0),    // 0x0C
-      jal(0, 0)              // 0x10: loop infinito
+      addi(1, 0, 0x100), // 0x00
+      csrrw(2, 0x305, 1), // 0x04
+      csrrs(3, 0x305, 0), // 0x08
+      csrrs(4, 0x305, 0), // 0x0C
+      jal(0, 0) // 0x10: loop infinito
     )
 
     test(new Pipeline3(initialProgram = program, memoryWords = 32)) { dut =>
@@ -110,7 +110,7 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
 
       for (_ <- 0 until 30) {
         if (dut.io.writebackEnable.peekBoolean()) {
-          val rd   = dut.io.writebackRd.peekInt().toInt
+          val rd = dut.io.writebackRd.peekInt().toInt
           val data = dut.io.writebackData.peekInt()
           rd match {
             case 1 => x1.capturar(data)
@@ -124,20 +124,28 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
       }
 
       assert(x1.capturado, "x1 não foi escrito")
-      assert(x1.valor == BigInt(0x100),
-        s"x1 esperado 0x100, obtido 0x${x1.valor.toString(16)}")
+      assert(
+        x1.valor == BigInt(0x100),
+        s"x1 esperado 0x100, obtido 0x${x1.valor.toString(16)}"
+      )
 
       assert(x2.capturado, "x2 não foi escrito")
-      assert(x2.valor == BigInt(0),
-        s"x2 esperado 0 (mtvec antigo), obtido 0x${x2.valor.toString(16)}")
+      assert(
+        x2.valor == BigInt(0),
+        s"x2 esperado 0 (mtvec antigo), obtido 0x${x2.valor.toString(16)}"
+      )
 
       assert(x3.capturado, "x3 não foi escrito")
-      assert(x3.valor == BigInt(0x100),
-        s"x3 esperado 0x100 (mtvec), obtido 0x${x3.valor.toString(16)}")
+      assert(
+        x3.valor == BigInt(0x100),
+        s"x3 esperado 0x100 (mtvec), obtido 0x${x3.valor.toString(16)}"
+      )
 
       assert(x4.capturado, "x4 não foi escrito")
-      assert(x4.valor == BigInt(0x100),
-        s"x4 esperado 0x100 (mtvec não foi alterado pelo csrrs), obtido 0x${x4.valor.toString(16)}")
+      assert(
+        x4.valor == BigInt(0x100),
+        s"x4 esperado 0x100 (mtvec não foi alterado pelo csrrs), obtido 0x${x4.valor.toString(16)}"
+      )
     }
   }
 
@@ -149,20 +157,20 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   // ============================================================
   it should "preservar a semântica de mstatus no trap e no mret" in {
     val program = Seq(
-      addi(1, 0, 8),          // 0x00
-      csrrs(0, 0x300, 1),     // 0x04: mstatus.MIE = 1
-      addi(2, 0, 0x20),       // 0x08
-      csrrw(0, 0x305, 2),     // 0x0C: mtvec = 0x20
-      ECALL,                  // 0x10
-      csrrs(7, 0x300, 0),     // 0x14: após mret: x7 = mstatus
-      jal(0, 0),              // 0x18: loop infinito
-      NOP,                    // 0x1C
-      csrrs(6, 0x300, 0),     // 0x20: handler: x6 = mstatus
-      csrrs(5, 0x341, 0),     // 0x24: x5 = mepc
-      addi(5, 5, 4),          // 0x28: x5 = mepc + 4
-      csrrw(0, 0x341, 5),     // 0x2C: mepc = mepc + 4
-      MRET,                   // 0x30
-      NOP                     // 0x34
+      addi(1, 0, 8), // 0x00
+      csrrs(0, 0x300, 1), // 0x04: mstatus.MIE = 1
+      addi(2, 0, 0x20), // 0x08
+      csrrw(0, 0x305, 2), // 0x0C: mtvec = 0x20
+      ECALL, // 0x10
+      csrrs(7, 0x300, 0), // 0x14: após mret: x7 = mstatus
+      jal(0, 0), // 0x18: loop infinito
+      NOP, // 0x1C
+      csrrs(6, 0x300, 0), // 0x20: handler: x6 = mstatus
+      csrrs(5, 0x341, 0), // 0x24: x5 = mepc
+      addi(5, 5, 4), // 0x28: x5 = mepc + 4
+      csrrw(0, 0x341, 5), // 0x2C: mepc = mepc + 4
+      MRET, // 0x30
+      NOP // 0x34
     )
 
     test(new Pipeline3(initialProgram = program, memoryWords = 64)) { dut =>
@@ -171,7 +179,7 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
 
       for (_ <- 0 until 80) {
         if (dut.io.writebackEnable.peekBoolean()) {
-          val rd   = dut.io.writebackRd.peekInt().toInt
+          val rd = dut.io.writebackRd.peekInt().toInt
           val data = dut.io.writebackData.peekInt()
           rd match {
             case 6 => x6.capturar(data)
@@ -184,21 +192,29 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
 
       // Durante o handler: MIE=0, MPIE=1
       assert(x6.capturado, "x6 não foi escrito (leitura de mstatus no handler)")
-      val mieHandler  = (x6.valor >> 3) & 1
+      val mieHandler = (x6.valor >> 3) & 1
       val mpieHandler = (x6.valor >> 7) & 1
-      assert(mieHandler == 0,
-        s"MIE esperado 0 durante handler, obtido $mieHandler (mstatus=0x${x6.valor.toString(16)})")
-      assert(mpieHandler == 1,
-        s"MPIE esperado 1 durante handler, obtido $mpieHandler (mstatus=0x${x6.valor.toString(16)})")
+      assert(
+        mieHandler == 0,
+        s"MIE esperado 0 durante handler, obtido $mieHandler (mstatus=0x${x6.valor.toString(16)})"
+      )
+      assert(
+        mpieHandler == 1,
+        s"MPIE esperado 1 durante handler, obtido $mpieHandler (mstatus=0x${x6.valor.toString(16)})"
+      )
 
       // Após o mret: MIE=1, MPIE=1
       assert(x7.capturado, "x7 não foi escrito (leitura de mstatus após mret)")
-      val mieApos  = (x7.valor >> 3) & 1
+      val mieApos = (x7.valor >> 3) & 1
       val mpieApos = (x7.valor >> 7) & 1
-      assert(mieApos == 1,
-        s"MIE esperado 1 após mret, obtido $mieApos (mstatus=0x${x7.valor.toString(16)})")
-      assert(mpieApos == 1,
-        s"MPIE esperado 1 após mret, obtido $mpieApos (mstatus=0x${x7.valor.toString(16)})")
+      assert(
+        mieApos == 1,
+        s"MIE esperado 1 após mret, obtido $mieApos (mstatus=0x${x7.valor.toString(16)})"
+      )
+      assert(
+        mpieApos == 1,
+        s"MPIE esperado 1 após mret, obtido $mpieApos (mstatus=0x${x7.valor.toString(16)})"
+      )
     }
   }
 
@@ -207,20 +223,20 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   // ============================================================
   it should "gerar trap em EBREAK e retomar via handler + mret" in {
     val program = Seq(
-      addi(2, 0, 0x20),       // 0x00
-      csrrw(0, 0x305, 2),     // 0x04: mtvec = 0x20
-      addi(1, 0, 55),         // 0x08
-      EBREAK,                 // 0x0C
-      addi(3, 0, 1),          // 0x10: retomada
-      jal(0, 0),              // 0x14: loop infinito
-      NOP,                    // 0x18
-      NOP,                    // 0x1C
-      csrrs(6, 0x341, 0),     // 0x20: x6 = mepc
-      addi(6, 6, 4),          // 0x24
-      csrrw(0, 0x341, 6),     // 0x28: mepc = mepc + 4
-      csrrs(7, 0x342, 0),     // 0x2C: x7 = mcause
-      MRET,                   // 0x30
-      NOP                     // 0x34
+      addi(2, 0, 0x20), // 0x00
+      csrrw(0, 0x305, 2), // 0x04: mtvec = 0x20
+      addi(1, 0, 55), // 0x08
+      EBREAK, // 0x0C
+      addi(3, 0, 1), // 0x10: retomada
+      jal(0, 0), // 0x14: loop infinito
+      NOP, // 0x18
+      NOP, // 0x1C
+      csrrs(6, 0x341, 0), // 0x20: x6 = mepc
+      addi(6, 6, 4), // 0x24
+      csrrw(0, 0x341, 6), // 0x28: mepc = mepc + 4
+      csrrs(7, 0x342, 0), // 0x2C: x7 = mcause
+      MRET, // 0x30
+      NOP // 0x34
     )
 
     test(new Pipeline3(initialProgram = program, memoryWords = 64)) { dut =>
@@ -231,7 +247,7 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
 
       for (_ <- 0 until 80) {
         if (dut.io.writebackEnable.peekBoolean()) {
-          val rd   = dut.io.writebackRd.peekInt().toInt
+          val rd = dut.io.writebackRd.peekInt().toInt
           val data = dut.io.writebackData.peekInt()
           rd match {
             case 1 => x1.capturar(data)
@@ -248,12 +264,16 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
       assert(x1.valor == BigInt(55), s"x1 esperado 55, obtido ${x1.valor}")
 
       assert(x6.capturado, "x6 não foi escrito (mepc lido no handler)")
-      assert(x6.valor == BigInt(0x10),
-        s"x6 esperado 0x10 (mepc+4), obtido 0x${x6.valor.toString(16)}")
+      assert(
+        x6.valor == BigInt(0x10),
+        s"x6 esperado 0x10 (mepc+4), obtido 0x${x6.valor.toString(16)}"
+      )
 
       assert(x7.capturado, "x7 não foi escrito (mcause lido no handler)")
-      assert(x7.valor == BigInt(3),
-        s"x7 esperado 3 (mcause do ebreak), obtido ${x7.valor}")
+      assert(
+        x7.valor == BigInt(3),
+        s"x7 esperado 3 (mcause do ebreak), obtido ${x7.valor}"
+      )
 
       assert(x3.capturado, "x3 não foi escrito (retomada após mret)")
       assert(x3.valor == BigInt(1), s"x3 esperado 1, obtido ${x3.valor}")
@@ -265,11 +285,11 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   // ============================================================
   it should "avançar PC normalmente sem traps" in {
     val program = Seq(
-      addi(1, 0, 1),          // 0x00
-      addi(2, 0, 2),          // 0x04
-      addi(3, 0, 3),          // 0x08
-      addi(4, 0, 4),          // 0x0C
-      jal(0, 0)               // 0x10: loop infinito (evita instruções ilegais)
+      addi(1, 0, 1), // 0x00
+      addi(2, 0, 2), // 0x04
+      addi(3, 0, 3), // 0x08
+      addi(4, 0, 4), // 0x0C
+      jal(0, 0) // 0x10: loop infinito (evita instruções ilegais)
     )
 
     test(new Pipeline3(initialProgram = program, memoryWords = 32)) { dut =>
@@ -278,8 +298,10 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
       // Após 5 instruções (0x00-0x10) e o loop em 0x10, o PC deve estar
       // em 0x10 ou 0x14. A asserção verifica que o pipeline avançou além
       // da quarta instrução (0x0C), o que prova que o PC não está travado.
-      assert(pcFinal >= BigInt(0x10),
-        s"PC final esperado >= 0x10, obtido 0x${pcFinal.toString(16)}")
+      assert(
+        pcFinal >= BigInt(0x10),
+        s"PC final esperado >= 0x10, obtido 0x${pcFinal.toString(16)}"
+      )
     }
   }
 
@@ -288,12 +310,12 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
   // ============================================================
   it should "gerar stall em load-use hazard e produzir o valor correto" in {
     val program = Seq(
-      addi(1, 0, 0x100),      // 0x00
-      addi(2, 0, 42),         // 0x04
-      sw(2, 1, 0),            // 0x08
-      lw(3, 1, 0),            // 0x0C
-      add(4, 3, 2),           // 0x10
-      jal(0, 0)               // 0x14: loop infinito
+      addi(1, 0, 0x100), // 0x00
+      addi(2, 0, 42), // 0x04
+      sw(2, 1, 0), // 0x08
+      lw(3, 1, 0), // 0x0C
+      add(4, 3, 2), // 0x10
+      jal(0, 0) // 0x14: loop infinito
     )
 
     test(new Pipeline3(initialProgram = program, memoryWords = 64)) { dut =>
@@ -303,7 +325,7 @@ class Pipeline3TrapSpec extends AnyFlatSpec with ChiselScalatestTester {
       for (_ <- 0 until 40) {
         if (dut.io.stalled.peekBoolean()) { stallObservado = true }
         if (dut.io.writebackEnable.peekBoolean()) {
-          val rd   = dut.io.writebackRd.peekInt().toInt
+          val rd = dut.io.writebackRd.peekInt().toInt
           val data = dut.io.writebackData.peekInt()
           if (rd == 4) x4.capturar(data)
         }
