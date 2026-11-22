@@ -15,3 +15,7 @@ addCompilerPlugin("edu.berkeley.cs" % "chisel3-plugin" % chiselVersion cross Cro
 
 libraryDependencies += "edu.berkeley.cs" %% "chisel3" % chiselVersion
 libraryDependencies += "edu.berkeley.cs" %% "chiseltest" % "0.6.1"
+
+Compile / mainClass := Some("riscv.pipeline.GenerateVerilog")
+
+javaOptions ++= Seq("-Xmx4G", "-Xss4M")

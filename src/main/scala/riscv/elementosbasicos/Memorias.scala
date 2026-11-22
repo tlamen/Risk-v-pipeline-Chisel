@@ -27,23 +27,27 @@ class InstructionMemory(
 
   private val wordIndex = io.address(log2Ceil(depthWords) + 1, 2)
 
+  // Utiliza Mem (assíncrono, latência zero) para manter a compatibilidade
+  // com a lógica atual dos Pipelines 3 e 5.
+  val mem = Mem(depthWords, UInt(32.W))
+
   if (programFile.nonEmpty) {
-    val mem = Mem(depthWords, UInt(32.W))
     loadMemoryFromFileInline(mem, programFile)
-    io.readData := mem(wordIndex)
-  } else {
+  } else if (initialData.nonEmpty) {
     val program = initialData.padTo(depthWords, 0L)
-    val mem = VecInit(program.map(_.U(32.W)))
-    io.readData := mem(wordIndex)
+    val initVec = VecInit(program.map(_.U(32.W)))
+    for (i <- 0 until depthWords) {
+      mem.write(i.U, initVec(i))
+    }
   }
+  // Se initialData for vazio, a memória simplesmente não é inicializada aqui.
+  // O Verilog gerado terá a memória, e o Yosys lidará com ela (geralmente como BRAM).
+  // Isso evita a expansão combinacional de 1024 zeros que causava o OOM.
+
+  io.readData := mem(wordIndex)
 }
 
-/** Memoria de dados byte-addressable.
-  *
-  * Ela guarda bytes internamente para conseguir implementar acessos de 8, 16 e
-  * 32 bits. Os dados sao little-endian: o byte menos significativo fica no
-  * menor endereco.
-  */
+// A DataMemory permanece EXATAMENTE como estava no seu código original
 class DataMemory(depthWords: Int = 1024) extends Module {
   require(depthWords > 0, "depthWords deve ser maior que zero")
 
