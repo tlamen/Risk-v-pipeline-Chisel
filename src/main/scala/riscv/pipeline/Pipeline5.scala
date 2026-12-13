@@ -79,43 +79,11 @@ class Pipeline5(
     programFile: String = ""
 ) extends Module {
   val io = IO(new Bundle {
-    val pc = Output(UInt(32.W))
-    val instr = Output(UInt(32.W))
-    val writebackData = Output(UInt(32.W))
-    val writebackRd = Output(UInt(5.W))
-    val writebackEnable = Output(Bool())
-    val illegal = Output(Bool())
-    val stalled = Output(Bool())
-
-    // Debug de estado observável
-    val debug_mepc = Output(UInt(32.W))
-    val debug_mcause = Output(UInt(32.W))
-    val debug_mtvec = Output(UInt(32.W))
-    val debug_mstatus = Output(UInt(32.W))
-    val debug_priv = Output(UInt(2.W))
-
-    // Debug temporário para o teste 4
-    val debug_ifId_instr = Output(UInt(32.W))
-    val debug_idEx_instr = Output(UInt(32.W))
-    val debug_idEx_rd = Output(UInt(5.W))
-    val debug_idEx_rs1 = Output(UInt(5.W))
-    val debug_idEx_rs1Val = Output(UInt(32.W))
-    val debug_idEx_csrRD = Output(UInt(32.W))
-    val debug_exMem_instr = Output(UInt(32.W))
-    val debug_exMem_rd = Output(UInt(5.W))
-    val debug_exMem_aluRes = Output(UInt(32.W))
-    val debug_exMem_csrWD = Output(UInt(32.W))
-    val debug_exMem_csrRD = Output(UInt(32.W))
-    val debug_exMem_valid = Output(Bool())
-    val debug_memWb_rd = Output(UInt(5.W))
-    val debug_memWb_data = Output(UInt(32.W))
-    val debug_memWb_valid = Output(Bool())
-    val debug_idEx_imm = Output(UInt(32.W))
-    val debug_idEx_operandBSel = Output(UInt(1.W))
-    val debug_ulaA = Output(UInt(32.W))
-    val debug_ulaB = Output(UInt(32.W))
-    val debug_exMem_writebackSel = Output(UInt(3.W))
-    val debug_regFile_x2 = Output(UInt(32.W))
+    // Sinais de monitoramento para a FPGA
+    val pc         = Output(UInt(32.W))  // PC atual
+    val instr      = Output(UInt(32.W))  // instrução em ID (saída da memória de instruções)
+    val aluResult  = Output(UInt(32.W))  // resultado da ULA
+    val memData    = Output(UInt(32.W))  // dado lido da memória de dados
   })
 
   import RV32I._
@@ -605,40 +573,8 @@ class Pipeline5(
   // ============================================================
   // 14. Saídas
   // ============================================================
-  io.pc := pcReg
-  io.instr := ifId.instr
-  io.writebackData := wbDataFinal
-  io.writebackRd := memWb.rd
-  io.writebackEnable := memWb.valid && !trap.io.commit_suppress
-  io.illegal := exMem.valid && exMem.signals.illegal
-  io.stalled := stallPipeline
-
-  io.debug_mepc := csr.io.mepc_read
-  io.debug_mcause := csr.io.mcause_read
-  io.debug_mtvec := csr.io.mtvec_read
-  io.debug_mstatus := csr.io.mstatus_read
-  io.debug_priv := csr.io.current_priv
-
-  // debug temporário
-  io.debug_ifId_instr := ifId.instr
-  io.debug_idEx_instr := idEx.instr
-  io.debug_idEx_rd := idEx.rd
-  io.debug_idEx_rs1 := idEx.rs1
-  io.debug_idEx_rs1Val := idEx.rs1Value
-  io.debug_idEx_csrRD := idEx.csrReadData
-  io.debug_exMem_instr := exMem.instr
-  io.debug_exMem_rd := exMem.rd
-  io.debug_exMem_aluRes := exMem.aluResult
-  io.debug_exMem_csrWD := exMem.csrWriteData
-  io.debug_exMem_csrRD := exMem.csrReadData
-  io.debug_exMem_valid := exMem.valid
-  io.debug_memWb_rd := memWb.rd
-  io.debug_memWb_data := wbDataFinal
-  io.debug_memWb_valid := memWb.valid
-  io.debug_idEx_imm := idEx.imm
-  io.debug_idEx_operandBSel := idEx.signals.operandBSel
-  io.debug_ulaA := ula.io.a
-  io.debug_ulaB := ula.io.b
-  io.debug_exMem_writebackSel := exMem.signals.writebackSel
-  io.debug_regFile_x2 := regFile.io.debug_regs(2)
+  io.pc        := pcReg
+  io.instr     := ifId.instr
+  io.aluResult := ula.io.result
+  io.memData   := dataMem.io.readData
 }

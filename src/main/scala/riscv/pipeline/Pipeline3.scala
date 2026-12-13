@@ -38,52 +38,11 @@ class Pipeline3(
     programFile: String = ""
 ) extends Module {
   val io = IO(new Bundle {
-    val pc = Output(UInt(32.W))
-    val instr = Output(UInt(32.W))
-    val writebackData = Output(UInt(32.W))
-    val writebackRd = Output(UInt(5.W))
-    val writebackEnable = Output(Bool())
-    val illegal = Output(Bool())
-    val stalled = Output(Bool())
-
-    // Debug do TrapController
-    val debug_trap_redirect = Output(Bool())
-    val debug_trap_to_smode = Output(Bool())
-    val debug_trap_delegate = Output(Bool())
-    val debug_trap_code = Output(UInt(31.W))
-    val debug_trap_is_interrupt = Output(Bool())
-    val debug_trap_redirect_pc = Output(UInt(32.W))
-    val debug_commit_suppress = Output(Bool())
-
-    // Debug do CSR forwarding
-    val debug_csrReadData = Output(UInt(32.W))
-    val debug_csrForwarding = Output(Bool())
-    val debug_csr_address_id = Output(UInt(12.W))
-    val debug_csr_address_ex = Output(UInt(12.W))
-
-    // Debug de valores dos CSRs
-    val debug_mepc = Output(UInt(32.W))
-    val debug_mcause = Output(UInt(32.W))
-    val debug_mtvec = Output(UInt(32.W))
-    val debug_mstatus = Output(UInt(32.W))
-    val debug_priv = Output(UInt(2.W))
-
-    val debug_cpu_write_enable = Output(Bool())
-    val debug_cpu_write_address = Output(UInt(12.W))
-    val debug_cpu_write_data = Output(UInt(32.W))
-    val debug_idEx_csrWriteData = Output(UInt(32.W))
-    val debug_idEx_valid = Output(Bool())
-    val debug_idEx_csrWrite = Output(Bool())
-    val debug_idEx_rd = Output(UInt(5.W))
-    val debug_cpu_addr_ro = Output(Bool())
-    val debug_cpu_write_is_noop = Output(Bool())
-    val debug_trap_csr_we = Output(Bool())
-    val debug_idEx_exc_valid = Output(Bool())
-    val debug_idEx_exc_code = Output(UInt(31.W))
-    val debug_idEx_mret_valid = Output(Bool())
-    val debug_idEx_sret_valid = Output(Bool())
-    val debug_idEx_illegal = Output(Bool())
-    val debug_idEx_jump = Output(Bool())
+    // Sinais de monitoramento para a FPGA
+    val pc         = Output(UInt(32.W))  // PC atual
+    val instr      = Output(UInt(32.W))  // instrução em ID (saída da memória de instruções)
+    val aluResult  = Output(UInt(32.W))  // resultado da ULA
+    val memData    = Output(UInt(32.W))  // dado lido da memória de dados
   })
 
   import RV32I._
@@ -240,7 +199,7 @@ class Pipeline3(
   when(dataMem.io.writeEnable && (idEx.memAddress === reservationAddr)) {
     reservationValid := false.B
   }
-  when(io.illegal || idEx.signals.illegal) { reservationValid := false.B }
+  when(idEx.signals.illegal) { reservationValid := false.B }
 
   // ============================================================
   // 9. FORWARDING (registradores e CSR)
@@ -448,47 +407,8 @@ class Pipeline3(
   // ============================================================
   // 16. SAÍDAS
   // ============================================================
-  io.pc := pcReg
-  io.instr := ifIdInstr
-  io.writebackData := writebackData
-  io.writebackRd := writebackRd
-  io.writebackEnable := writebackEnable
-  io.illegal := idEx.valid && idEx.signals.illegal
-  io.stalled := stallPipeline
-
-  io.debug_trap_redirect := trap.io.redirect_valid
-  io.debug_trap_to_smode := trap.io.trap_to_smode
-  io.debug_trap_delegate := trap.io.dbg_delegate
-  io.debug_trap_code := trap.io.dbg_code
-  io.debug_trap_is_interrupt := trap.io.dbg_is_int
-  io.debug_trap_redirect_pc := trap.io.redirect_pc
-  io.debug_commit_suppress := trap.io.commit_suppress
-
-  io.debug_csrReadData := csrReadData
-  io.debug_csrForwarding := csrForwarding
-  io.debug_csr_address_id := csrAddressID
-  io.debug_csr_address_ex := csrAddressEX
-
-  io.debug_mepc := csr.io.mepc_read
-  io.debug_mcause := csr.io.mcause_read
-  io.debug_mtvec := csr.io.mtvec_read
-  io.debug_mstatus := csr.io.mstatus_read
-  io.debug_priv := csr.io.current_priv
-
-  io.debug_cpu_write_enable := csr.io.cpu_write_enable
-  io.debug_cpu_write_address := csr.io.cpu_write_address
-  io.debug_cpu_write_data := csr.io.cpu_write_data
-  io.debug_idEx_csrWriteData := idEx.csrWriteData
-  io.debug_idEx_valid := idEx.valid
-  io.debug_idEx_csrWrite := idEx.signals.csrWrite
-  io.debug_idEx_rd := idEx.rd
-  io.debug_cpu_addr_ro := csr.io.debug_cpu_addr_ro
-  io.debug_cpu_write_is_noop := csr.io.debug_cpu_write_is_noop
-  io.debug_trap_csr_we := trap.io.csr_we
-  io.debug_idEx_exc_valid := idEx.exc_valid
-  io.debug_idEx_exc_code := idEx.exc_code
-  io.debug_idEx_mret_valid := idEx.mret_valid
-  io.debug_idEx_sret_valid := idEx.sret_valid
-  io.debug_idEx_illegal := idEx.signals.illegal
-  io.debug_idEx_jump := idEx.signals.jump
+  io.pc        := pcReg
+  io.instr     := ifIdInstr
+  io.aluResult := ula.io.result
+  io.memData   := dataMem.io.readData
 }
