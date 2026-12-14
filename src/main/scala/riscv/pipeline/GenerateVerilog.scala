@@ -6,11 +6,12 @@ import firrtl.options.TargetDirAnnotation
 
 object GenerateVerilog extends App {
   val targetDir = "generated"
+  val program = Programs.synthesisProgram  // <-- programa de síntese
 
   val modules: Seq[(String, () => Module)] = Seq(
     ("TrapController", () => new TrapController),
-    ("Pipeline3",      () => new Pipeline3(initialProgram = Seq.empty, memoryWords = 1024)),
-    ("Pipeline5",      () => new Pipeline5(initialProgram = Seq.empty, memoryWords = 1024))
+    ("Pipeline3",      () => new Pipeline3(initialProgram = program, memoryWords = 64)),
+    ("Pipeline5",      () => new Pipeline5(initialProgram = program, memoryWords = 64))
   )
 
   modules.foreach { case (name, gen) =>
@@ -19,8 +20,6 @@ object GenerateVerilog extends App {
       Array(
         "--target-dir", s"$targetDir/$name",
         "--compiler", "verilog"
-        // A flag "-O" foi removida. O FIRRTL clássico usa "--no-check-comb-loops" ou "-fct" se necessário,
-        // mas o simples fato de aumentar a memória da JVM (passo 2) já resolve o OOM.
       ),
       Seq(ChiselGeneratorAnnotation(gen))
     )
