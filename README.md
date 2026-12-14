@@ -17,23 +17,23 @@ sbt --version
 
 ## Estrutura atual
 
-- `src/main/scala/riscv/elementosbasicos/RV32I.scala`: constantes de opcode e seletores de controle RV32I.
-- `src/main/scala/riscv/elementosbasicos/Controller.scala`: decodificador/controlador combinacional para RV32I base.
-- `src/main/scala/riscv/elementosbasicos/ULA.scala`: ULA de 32 bits para operacoes aritmeticas/logicas RV32I.
+- `src/main/scala/riscv/elementosbasicos/RV32I.scala`: constantes de opcode, seletores de controle RV32I, códigos de causa de trap e modos de privilégio.
+- `src/main/scala/riscv/elementosbasicos/Controller.scala`: decodificador/controlador combinacional para RV32I base de 3 etapas, com detecção de instrução ilegal e suporte para extensão A.
+- `src/main/scala/riscv/elementosbasicos/ULA.scala`: ULA de 32 bits para operações aritméticas/lógicas RV32I, com extensão M.
 - `src/main/scala/riscv/elementosbasicos/ImmGen.scala`: gerador de imediatos I/S/B/U/J.
 - `src/main/scala/riscv/elementosbasicos/RegisterFile.scala`: banco de 32 registradores x 32 bits.
-- `src/main/scala/riscv/elementosbasicos/Memorias.scala`: memoria de instrucao por palavra e memoria de dados por byte.
-- `src/main/scala/riscv/pipeline/Pipeline3.scala`: top-level inicial de pipeline RV32I em 3 estagios.
-- `src/test/scala/riscv/`: testes com ScalaTest + chiseltest
-- `build.sbt`: dependencias e configuracoes do build
+- `src/main/scala/riscv/elementosbasicos/Memorias.scala`: memória de instrução por palavra e memória de dados por byte.
+- `src/main/scala/riscv/elementosbasicos/CSR.scala`: banco de CSRs de trap (M-mode e S-mode), com arbitragem de escrita e regras de Zicsr.
+- `src/main/scala/riscv/pipeline/TrapController.scala`: controlador de traps síncronos desacoplado, combinacional, com prioridade trap > mret > sret.
+- `src/main/scala/riscv/pipeline/Timer.scala`: Timer periférico com MMIO e geração de interrupção configurável (não utilizado no escopo atual).
+- `src/main/scala/riscv/pipeline/ControllerP5.scala`: controlador combinacional para RV32I de 5 etapas, com a decodificação e a geração de sinais de controle.
+- `src/main/scala/riscv/pipeline/Pipeline3.scala`: top-level do pipeline de 3 estágios (IF, ID, EX/MEM/WB), com forwarding, flush e load-use.
+- `src/main/scala/riscv/pipeline/Pipeline5.scala`: top-level do pipeline de 5 estágios (IF, ID, EX, MEM, WB), com quatro caminhos de forwarding, load-use e stall de serialização de CSR.
+- `src/main/scala/riscv/pipeline/GenerateVerilog.scala`: geração de Verilog para síntese (TrapController, Pipeline3, Pipeline5).
+- `src/test/scala/riscv/`: testes com ScalaTest + chiseltest (49 casos organizados por módulo).
+- `build.sbt`: dependências e configurações do build.
 
 ## Como rodar o projeto
-
-Entre na pasta do projeto:
-
-```bash
-cd "/home/victor-costa/Documentos/Risk-v-pipiline-Chisel"
-```
 
 Compile o codigo:
 
