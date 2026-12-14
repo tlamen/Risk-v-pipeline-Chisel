@@ -48,262 +48,84 @@ Rode todos os testes:
 sbt test
 ```
 
-Rode apenas o teste da ULA:
+# Guia de Síntese e Simulação com Yosys
 
-```bash
-sbt "testOnly riscv.ULATest"
-```
+Este guia descreve como gerar o Verilog a partir do Chisel e como rodá-lo no Yosys para a síntese dos pipelines. A instalação do Yosys é feita apenas para **Linux** (recomenda-se WSL no Windows).
 
-## CI e formatacao
+---
 
-O projeto usa GitHub Actions para validar o codigo a cada `push` e
-`pull_request`. O workflow fica em:
+## 1. Instalação do Yosys (Linux)
 
-```text
-.github/workflows/ci.yml
-```
-
-O CI possui dois jobs separados, para ficar claro onde uma falha aconteceu:
-
-- `Lint / Scalafmt`: verifica a formatacao.
-- `Tests / ChiselTest`: roda os testes do projeto.
-
-Eles executam:
-
-```bash
-sbt scalafmtCheckAll
-sbt test
-```
-
-Para rodar a mesma verificacao localmente:
-
-```bash
-sbt scalafmtCheckAll test
-```
-
-Para formatar automaticamente os arquivos Scala/Chisel:
-
-```bash
-sbt scalafmtAll
-```
-
-Sobre linter: para Chisel, o mais comum neste projeto e tratar o codigo como
-Scala e usar `scalafmt` para padronizar estilo. Erros estruturais do circuito
-continuam sendo pegos por `sbt compile` e pelos testes com `chiseltest`.
-
-## Gerando Verilog e simulando com Icarus/GTKWave
-
-Este fluxo gera o Verilog do `Pipeline3`, carrega um programa em hexadecimal,
-executa a simulacao com Icarus Verilog e abre as ondas no GTKWave.
-
-### Ferramentas
-
-Instale as ferramentas de simulacao:
+No Ubuntu/Debian:
 
 ```bash
 sudo apt update
-sudo apt install iverilog gtkwave
+sudo apt install yosys
 ```
-
-### Arquivo de programa
-
-O arquivo de programa usado pelo fluxo atual fica em:
-
-```text
-generated/program.hex
-```
-
-Cada linha desse arquivo deve conter **uma instrucao RV32I de 32 bits em
-hexadecimal**, sem `0x`, com 8 digitos por linha:
-
-```text
-00500313
-00a00393
-007302b3
-0000006f
-```
-
-Isso representa a memoria de instrucoes por palavra:
-
-- linha 1: instrucao no endereco `0x00000000`
-- linha 2: instrucao no endereco `0x00000004`
-- linha 3: instrucao no endereco `0x00000008`
-- linha 4: instrucao no endereco `0x0000000c`
-
-Ou seja, o PC anda em bytes, mas a memoria usa uma instrucao de 32 bits por
-linha. Internamente, a memoria usa `PC / 4` para escolher a linha do arquivo.
-
-### Gerar o Verilog
-
-Entre na raiz do projeto:
+E verifique com
 
 ```bash
-cd ~/Documentos/Risk-v-pipiline-Chisel
+yosys -V
 ```
 
-Gere o Verilog do pipeline usando `generated/program.hex` como memoria de
-instrucoes:
+## 2. Gerar o Verilog a partir do Chisel
+
+No diretório raiz do projeto (onde está o build.sbt), execute:
 
 ```bash
-sbt "runMain riscv.pipeline.GeneratePipeline3Verilog generated/program.hex generated"
+sbt "runMain riscv.pipeline.GenerateVerilog"
 ```
 
-Esse comando gera/atualiza principalmente:
+O comando compila o projeto e executa o GenerateVerilog, que instancia o TrapController, o Pipeline3 e o Pipeline5 e usa o ChiselStage para gerar o Verilog.
 
-```text
-generated/Pipeline3.v
-generated/Pipeline3.fir
-generated/Pipeline3.anno.json
-```
+Os arquivos Verilog são gerados em generated/TrapController/, generated/Pipeline3/ e generated/Pipeline5/, com um arquivo .v por módulo (por exemplo, Pipeline3.v, Pipeline5.v, TrapController.v).
 
-O arquivo mais importante para a simulacao com Icarus e:
-
-```text
-generated/Pipeline3.v
-```
-
-### Testbench Verilog
-
-O testbench usado neste fluxo e:
-
-```text
-generated/tb_pipeline3.v
-```
-
-Ele instancia o modulo `Pipeline3`, gera clock/reset, imprime alguns sinais no
-terminal e cria o arquivo de ondas:
-
-```text
-pipeline.vcd
-```
-
-Dentro do testbench, as linhas responsaveis pelo GTKWave sao:
-
-```verilog
-$dumpfile("pipeline.vcd");
-$dumpvars(0, tb_pipeline3);
-```
-
-### Compilar e rodar a simulacao
-
-Compile o Verilog gerado junto com o testbench:
+## 3. Rodar o Yosys
+No diretório onde está o Verilog gerado (por exemplo, generated/Pipeline3/), execute:
 
 ```bash
-iverilog -g2012 -o generated/pipeline3_sim.out generated/Pipeline3.v generated/tb_pipeline3.v
+yosys -p "read_verilog Pipeline3.v; synth -top Pipeline3; stat"
 ```
 
-Execute a simulacao:
+O comando lê o Verilog, sintetiza o design com o topo Pipeline3 e imprime as estatísticas (número de células lógicas por tipo e o total). Para o Pipeline5, substitua Pipeline3 por Pipeline5; para o TrapController isolado, use TrapController.v e -top TrapController.
+
+Para salvar o relatório em arquivo:
 
 ```bash
-vvp generated/pipeline3_sim.out
+yosys -p "read_verilog Pipeline3.v; synth -top Pipeline3; stat" > Pipeline3_yosys_stat.txt
 ```
 
-Ao final, deve aparecer no projeto o arquivo:
+3.1 Memória e uso de RAM
+O Yosys não infere BRAM para as memórias do projeto: a DataMemory é sintetizada como lógica combinacional, o que gera ~24.000 células e domina o total. Isso é uma limitação da ferramenta, não do design, e está documentado na Seção 5.5.2 da monografia.
 
-```text
-pipeline.vcd
-```
-
-Se aparecer um aviso parecido com este:
-
-```text
-Not enough words in the file for the requested range [0:1023]
-```
-
-isso normalmente nao e erro. Ele so indica que `generated/program.hex` tem menos
-linhas do que o tamanho total da memoria de instrucoes. As posicoes nao
-preenchidas ficam indefinidas.
-
-### Abrir as ondas no GTKWave
-
-No seu caso, abra o terminal, entre na pasta do projeto e rode:
+Para designs maiores (por exemplo, com a memória de 1024 palavras), a síntese pode consumir mais RAM do que o padrão. Para aumentar o limite de memória do Yosys, use a opção -m com o valor em MB (por exemplo, 4 GB):
 
 ```bash
-cd ~/Documentos/Risk-v-pipiline-Chisel
-gtkwave pipeline.vcd &
+yosys -m 4096 -p "read_verilog Pipeline3.v; synth -top Pipeline3; stat"
 ```
 
-No GTKWave, procure a hierarquia `tb_pipeline3 -> dut` e comece observando:
-
-```text
-clock
-reset
-io_pc
-io_instr
-io_aluResult
-io_writebackEnable
-io_writebackRd
-io_writebackData
-io_illegal
-```
-
-Dentro de `instrMem`, os sinais principais sao:
-
-```text
-io_address
-io_readData
-mem_io_readData_MPORT_addr
-mem_io_readData_MPORT_data
-mem_io_readData_MPORT_en
-```
-
-Interpretacao rapida:
-
-- `io_address`: endereco em bytes recebido pela memoria, normalmente o PC.
-- `io_readData`: instrucao de 32 bits entregue ao pipeline.
-- `mem_io_readData_MPORT_addr`: indice interno da memoria, equivalente a `PC / 4`.
-- `mem_io_readData_MPORT_data`: instrucao bruta lida da memoria.
-- `mem_io_readData_MPORT_en`: enable da porta de leitura.
-
-### Sequencia completa
-
-Para repetir tudo do zero:
-
-```bash
-cd ~/Documentos/Risk-v-pipiline-Chisel
-sbt "runMain riscv.pipeline.GeneratePipeline3Verilog generated/program.hex generated"
-iverilog -g2012 -o generated/pipeline3_sim.out generated/Pipeline3.v generated/tb_pipeline3.v
-vvp generated/pipeline3_sim.out
-gtkwave pipeline.vcd &
-```
-
-## Fluxo recomendado no dia a dia
-
-1. Editar o modulo em `src/main/scala/riscv/elementosbasicos/`.
-2. Rodar `sbt scalafmtAll`.
-3. Rodar `sbt scalafmtCheckAll test`.
+Se o processo ainda falhar por falta de memória, aumente o valor (por exemplo, -m 8192 para 8 GB) ou reduza o tamanho da memória no GenerateVerilog.scala (parâmetro memoryWords). Para a síntese com programa carregado, o memoryWords = 64 é suficiente para o programa de teste e mantém o custo sob controle.
 
 ## Escopo RV32I atual
 
-- A ULA cobre as operacoes exigidas por `OP` e `OP-IMM`: `ADD`, `SUB`, `SLL`, `SLT`, `SLTU`, `XOR`, `SRL`, `SRA`, `OR`, `AND`.
-- O controlador reconhece os opcodes RV32I usados pelo pipeline inicial: `LUI`, `AUIPC`, `JAL`, `JALR`, branches, loads, stores, `OP-IMM` e `OP`.
-- Loads/stores ja saem do controlador com tamanho (`byte`, `half`, `word`) e sinalizacao de extensao sem sinal para `LBU`/`LHU`.
-- `DataMemory` suporta `LB`, `LH`, `LW`, `LBU`, `LHU`, `SB`, `SH` e `SW` em memoria byte-addressable. O proximo passo para um core mais completo e decidir como o pipeline vai tratar acessos desalinhados e traps.
+- A ULA cobre as operações exigidas por `OP` e `OP-IMM`: `ADD`, `SUB`, `SLL`, `SLT`, `SLTU`, `XOR`, `SRL`, `SRA`, `OR`, `AND`, e as extensões `M` (multiplicação/divisão) e `A` (operações atômicas) no `Pipeline3`.
+- O controlador reconhece os opcodes RV32I usados pelos pipelines: `LUI`, `AUIPC`, `JAL`, `JALR`, branches, loads, stores, `OP-IMM`, `OP` e as instruções de sistema (`ECALL`, `EBREAK`, `MRET`, `SRET`) e de acesso a CSRs (`CSRRW`, `CSRRS`, `CSRRC` e variantes imediatas).
+- Loads/stores saem do controlador com tamanho (`byte`, `half`, `word`) e sinalização de extensão sem sinal para `LBU`/`LHU`. A `DataMemory` suporta `LB`, `LH`, `LW`, `LBU`, `LHU`, `SB`, `SH` e `SW` em memória byte-addressable.
+- O controlador de traps cobre as três causas síncronas do escopo (`ECALL`, `EBREAK` e instrução ilegal) em M-mode, com os CSRs de trap (`mstatus`, `mtvec`, `mepc`, `mcause`, `mtval`, `mscratch`) e as regras de conformidade com Zicsr (leitura pura com `rs1 = x0`, escrita em CSR somente-leitura como ilegal).
 
-## Pipeline inicial
+## Pipelines e controlador de traps
 
-O modulo `Pipeline3` segue a organizacao didatica do capitulo 15:
+O projeto implementa dois pipelines com organizações distintas, ambos integrados ao mesmo `TrapController` e ao mesmo banco de CSRs:
 
-1. IF: busca de instrucao e atualizacao do PC.
-2. ID: decode, leitura do banco de registradores e geracao de imediato.
-3. EX/MEM/WB: ULA, branch/jump, acesso a memoria de dados e write-back.
+1. **`Pipeline3`** (três estágios: IF, ID, EX/MEM/WB), com forwarding do estágio final para o decode, flush em branch/jump e um registrador de writeback para o hazard de load-use.
+2. **`Pipeline5`** (cinco estágios: IF, ID, EX, MEM, WB), com quatro caminhos de forwarding, tratamento de load-use e stall de serialização de CSR.
 
-Ele ja possui forwarding simples do resultado do estagio EX para o decode e flush em branch/jump. Ainda nao implementa traps reais, CSRs, `FENCE`, `ECALL`, `EBREAK` nem politica final para acessos desalinhados.
+O `TrapController` é um módulo combinacional desacoplado do pipeline: ele recebe o evento já resolvido (causa, PC e valor auxiliar) e o sinal de `commit`, e devolve o redirecionamento de PC, a supressão de efeitos (`commit_suppress`) e os valores a serem gravados nos CSRs de trap. O ponto de `commit` é o estágio EX/MEM/WB no `Pipeline3` e o estágio MEM no `Pipeline5`. O banco de CSRs arbitra a escrita entre a CPU e o controlador, com prioridade para o controlador, e implementa as regras de Zicsr.
 
-## Erros comuns e como resolver
-
-`java: command not found`:
-- Instale o Java 21 e confirme com `java -version`.
-
-`sbt: command not found`:
-- Instale o sbt e confirme com `sbt --version`.
-
-Falha de compilacao em teste:
-- Rode primeiro `sbt compile` e depois `sbt test` para ver o erro completo de forma separada.
+A validação é feita com `chiseltest` e `ScalaTest` (49 casos organizados por módulo). O escopo atual é M-only e cobre traps síncronos; interrupções assíncronas, S-mode e U-mode estão implementados no controlador e nos CSRs, mas não são exercitados pelos pipelines.
 
 ## Dependencias principais
 
 - Scala `2.13.14`
 - Chisel `3.6.1`
 - chiseltest `0.6.1`
-- Scalafmt `3.10.7`
