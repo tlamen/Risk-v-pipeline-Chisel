@@ -1,7 +1,6 @@
 # Projeto RISC-V em Chisel
 
 Implementacao inicial de blocos modulares para uma CPU RISC-V RV32I usando Chisel (Scala).
-O projeto foi limpo para preparar um pipeline futuro: nao ha mais top-level uniciclo, apenas blocos reutilizaveis e testes unitarios.
 
 ## Requisitos
 
